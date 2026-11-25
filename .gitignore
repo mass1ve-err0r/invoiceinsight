@@ -197,3 +197,7 @@ dist
 .svelte-kit
 
 # End of https://www.toptal.com/developers/gitignore/api/macos,cmake,node
+
+### CUSTOM
+# Ignore Saucer intermediate things
+embedded/
