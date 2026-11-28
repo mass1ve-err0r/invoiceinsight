@@ -22,9 +22,11 @@ cmake-*/
 .VolumeIcon.icns
 .com.apple.timemachine.donotpresent
 
-### Node
+### Frontend
 node_modules/
 dist/
+frontend/src/shadcn/
+package-lock.json
 
 ### CUSTOM
 # Ignore Saucer intermediate things
