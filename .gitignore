@@ -25,8 +25,6 @@ cmake-*/
 ### Frontend
 node_modules/
 dist/
-frontend/src/shadcn/
-package-lock.json
 
 ### CUSTOM
 # Ignore Saucer intermediate things
