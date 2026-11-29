@@ -2,6 +2,10 @@
 import { computed, ref } from 'vue'
 import { Download } from 'lucide-vue-next'
 import { Button } from '@/shadcn/components/ui/button'
+import { Input } from '@/shadcn/components/ui/input'
+import {
+    Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle
+} from '@/shadcn/components/ui/dialog'
 import InvoiceBrowser from '@/components/InvoiceBrowser.vue'
 import XmlPreview from '@/components/XmlPreview.vue'
 
@@ -17,6 +21,39 @@ const profileLabel = computed(() => ({
 })[props.document.config.profile])
 const workspace = ref(null)
 const dragging = ref(false)
+const saveDialogOpen = ref(false)
+const saveFilename = ref('')
+const normalizedFilename = computed(() => {
+    const name = saveFilename.value.trim()
+    return /\.xml$/i.test(name) ? name : `${name}.xml`
+})
+const validFilename = computed(() => {
+    const name = saveFilename.value.trim()
+    if (!name || name === '.' || name === '..' || /[<>:"/\\|?*\x00-\x1f]/.test(name)) {
+        return false
+    }
+    if (name.endsWith('.') || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(name)) {
+        return false
+    }
+    return normalizedFilename.value.toLowerCase() !== '.xml'
+})
+
+function openSaveDialog() {
+    if (!props.document.config.attachment || props.document.busy) {
+        return
+    }
+    const name = props.document.config.attachment.filename.split(/[\\/]/).pop() || 'invoice.xml'
+    saveFilename.value = name.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')
+    saveDialogOpen.value = true
+}
+
+function confirmSave() {
+    if (!validFilename.value || props.document.busy) {
+        return
+    }
+    saveDialogOpen.value = false
+    emit('save-attachment', normalizedFilename.value)
+}
 
 function resize(value) {
     emit('split', Math.max(25, Math.min(75, value)))
@@ -56,7 +93,7 @@ function stopResize() {
             <span class="rounded-md border bg-muted/40 px-2 py-1 font-mono text-xs text-muted-foreground" title="Selected model's syntax binding">{{ document.result.syntax }}</span>
             <span v-if="profileSelected" class="rounded-md border bg-muted/40 px-2 py-1 text-xs text-muted-foreground" title="Profile based on EN 16931:2017">{{ profileLabel }}</span>
             <span v-else-if="document.config.attachment?.declaredProfile" class="rounded-md border bg-muted/40 px-2 py-1 text-xs text-muted-foreground" title="Base-model preview only">{{ document.config.attachment.declaredProfile }} · preview</span>
-            <Button v-if="document.config.attachment" variant="outline" size="icon" :disabled="document.busy" title="Save embedded XML" aria-label="Save embedded XML" @click="$emit('save-attachment')">
+            <Button v-if="document.config.attachment" variant="outline" size="icon" :disabled="document.busy" title="Save embedded XML" aria-label="Save embedded XML" @click="openSaveDialog">
                 <Download class="size-4 shrink-0" aria-hidden="true" />
             </Button>
             <Button variant="outline" :disabled="document.busy" :title="document.config.path ? 'Reload from disk' : 'Select the original file to enable reload from disk'" @click="$emit('reload')">
@@ -109,5 +146,26 @@ function stopResize() {
             </div>
             <XmlPreview :xml="document.xml" :selected-line="document.selectedLine" :highlight-request="document.highlightRequest" />
         </div>
+        <Dialog v-model:open="saveDialogOpen">
+            <DialogContent class="sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle>Save embedded XML</DialogTitle>
+                    <DialogDescription>Choose a filename, then select the destination folder.</DialogDescription>
+                </DialogHeader>
+                <form class="space-y-4" @submit.prevent="confirmSave">
+                    <div class="space-y-2">
+                        <label for="save-xml-filename" class="text-sm font-medium">Filename</label>
+                        <Input id="save-xml-filename" v-model="saveFilename" autocomplete="off" spellcheck="false" :aria-invalid="!validFilename" aria-describedby="save-xml-filename-hint" />
+                        <p id="save-xml-filename-hint" class="text-xs" :class="validFilename ? 'text-muted-foreground' : 'text-destructive'">
+                            {{ validFilename ? `Save as: ${normalizedFilename}` : 'Enter a valid filename without path separators or reserved characters.' }}
+                        </p>
+                    </div>
+                    <DialogFooter>
+                        <Button type="button" variant="outline" @click="saveDialogOpen = false">Cancel</Button>
+                        <Button type="submit" :disabled="!validFilename || document.busy">Choose folder</Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
     </section>
 </template>

@@ -125,7 +125,7 @@ async function selectAttachment(document, index) {
     }
 }
 
-async function saveAttachment(document) {
+async function saveAttachment(document, filename) {
     if (!document.config.attachment || document.busy) {
         return
     }
@@ -133,7 +133,7 @@ async function saveAttachment(document) {
     document.error = ''
     document.savedPath = ''
     try {
-        document.savedPath = await native.saveEmbeddedXml(document.config.attachment.filename, document.xml) || ''
+        document.savedPath = await native.saveEmbeddedXml(filename, document.xml) || ''
     } catch (error) {
         document.error = error.message || String(error)
     } finally {
@@ -289,7 +289,7 @@ function highlight(document, line) {
             :key="`explorer-${activeDocument.id}`"
             :document="activeDocument"
             @reload="reload(activeDocument)"
-            @save-attachment="saveAttachment(activeDocument)"
+            @save-attachment="saveAttachment(activeDocument, $event)"
             @highlight="highlight(activeDocument, $event)"
             @missing="activeDocument.showMissing = $event"
             @missing-optional="activeDocument.showMissingOptional = $event"
