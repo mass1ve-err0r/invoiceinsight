@@ -31,12 +31,13 @@ const expanded = ref(props.depth === 0 && props.count === 1 && props.group.line 
                     <span v-if="count > 1" class="rounded bg-background px-1.5 py-0.5 text-[10px] text-muted-foreground">{{ index + 1 }} / {{ count }}</span>
                 </div>
                 <p class="break-words text-sm font-semibold">{{ group.name }}</p>
+                <p v-if="group.structural" class="text-[10px] text-muted-foreground">XML scope</p>
                 <p v-if="status === 'parent-absent'" class="text-xs italic text-orange-700 dark:text-orange-400">Absent — parent group missing</p>
                 <p v-else-if="status !== 'populated'" class="text-xs italic text-muted-foreground">{{ contextOnly ? 'Not populated · group context' : 'Not populated' }}</p>
             </div>
             <div class="flex shrink-0 flex-wrap items-center justify-end gap-1">
-                <span v-if="group.baseCardinality" class="rounded border px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground line-through" title="Original EN 16931 cardinality">EN16931: {{ group.baseCardinality }}</span>
-                <span class="rounded border px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground" :title="group.baseCardinality ? 'Effective profile cardinality' : 'Cardinality'">{{ group.cardinality }}</span>
+                <span v-if="group.baseCardinality" class="rounded border px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground line-through" :title="group.scoped ? 'ZUGFeRD 2.5.2 EN16931 profile · local XML scope' : 'Original EN 16931 cardinality'">EN16931: {{ group.baseCardinality }}</span>
+                <span class="rounded border px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground" :title="group.scoped ? 'Local CII occurrence range in the selected Factur-X profile' : group.baseCardinality ? 'Effective profile cardinality' : 'Cardinality'">{{ group.cardinality }}</span>
             </div>
         </component>
         <div v-if="!summaryOnly && expanded" class="border-t p-2">

@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import BusinessTermCard from '@/components/BusinessTermCard.vue'
 import BusinessGroupCard from '@/components/BusinessGroupCard.vue'
-import { ordered, isProfileVisible, isItemVisible, hasVisibleDescendant, termStatus, groupStatus } from '@/lib/semanticFilters'
+import { ordered, isProfileVisible, isItemVisible, hasVisibleDescendant, hasVisibleQualifier, termStatus, groupStatus } from '@/lib/semanticFilters'
 
 const props = defineProps({
     content: { type: Object, required: true },
@@ -25,7 +25,8 @@ const filters = computed(() => ({
 
 const terms = computed(() => ordered(props.content.terms)
     .map(([id, term]) => ({ id, term, status: termStatus(term, props.parentAbsent) }))
-    .filter(entry => isItemVisible(entry.term, entry.status, filters.value)))
+    .map(entry => ({ ...entry, visible: isItemVisible(entry.term, entry.status, filters.value) }))
+    .filter(entry => entry.visible || hasVisibleQualifier(entry.term, filters.value, props.parentAbsent)))
 
 const groups = computed(() => ordered(props.content.groups)
     .map(([id, instances]) => [id, instances.map((group, index) => {
@@ -50,6 +51,8 @@ const groups = computed(() => ordered(props.content.groups)
             :key="entry.id"
             :term="entry.term"
             :status="entry.status"
+            :filters="filters"
+            :context-only="!entry.visible"
             @highlight="$emit('highlight', $event)"
         />
         <template v-for="[id, instances] in groups" :key="id">

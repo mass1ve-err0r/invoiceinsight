@@ -13,7 +13,7 @@ const options = [
     { value: 'peppol-bis-billing-3.0', label: 'Peppol BIS Billing 3.0' },
     { value: 'xrechnung-3.0', label: 'XRechnung 3.0' },
     { value: 'xrechnung-3.0-extension', label: 'XRechnung 3.0 Extension' },
-    { value: 'zugferd-en16931', label: 'ZUGFeRD / Factur-X EN 16931' }
+    { value: 'zugferd-2.5.2', label: 'ZUGFeRD 2.5.2 (auto profile)' }
 ]
 </script>
 

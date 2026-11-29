@@ -12,7 +12,8 @@ const selected = ref(props.attachments.findIndex(attachment => attachment.select
 const canInspect = computed(() => Boolean(props.attachments[selected.value]?.selectable))
 const profileLabels = {
     'none': 'EN 16931 base',
-    'zugferd-en16931': 'ZUGFeRD / Factur-X EN 16931',
+    'zugferd-2.5.2-en16931': 'ZUGFeRD 2.5.2 · EN16931',
+    'zugferd-2.5.2-extended': 'ZUGFeRD 2.5.2 · EXTENDED',
     'xrechnung-3.0': 'XRechnung 3.0',
     'xrechnung-3.0-extension': 'XRechnung 3.0 Extension',
     'peppol-bis-billing-3.0': 'Peppol BIS Billing 3.0'
@@ -33,7 +34,7 @@ function attachmentLabel(attachment) {
         <DialogContent class="sm:max-w-lg">
             <DialogHeader>
                 <DialogTitle>Select invoice attachment</DialogTitle>
-                <DialogDescription>This PDF contains {{ attachments.length }} attachments. Select the invoice XML to inspect.</DialogDescription>
+                <DialogDescription>This PDF contains {{ attachments.length }} attachments. Select the invoice XML to inspect. Factur-X profiles are resolved from BT-24 using the 2.5.2 mappings.</DialogDescription>
             </DialogHeader>
             <div class="max-h-72 space-y-2 overflow-y-auto p-1" role="group" aria-label="PDF attachments">
                 <button

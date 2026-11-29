@@ -17,8 +17,9 @@ const profileLabel = computed(() => ({
     'peppol-bis-billing-3.0': 'Peppol BIS Billing 3.0',
     'xrechnung-3.0': 'XRechnung 3.0',
     'xrechnung-3.0-extension': 'XRechnung 3.0 Extension',
-    'zugferd-en16931': 'ZUGFeRD / Factur-X EN 16931'
-})[props.document.config.profile])
+    'zugferd-2.5.2-en16931': 'ZUGFeRD 2.5.2 · EN16931',
+    'zugferd-2.5.2-extended': 'ZUGFeRD 2.5.2 · EXTENDED'
+})[props.document.result.resolvedProfile || props.document.config.profile])
 const workspace = ref(null)
 const dragging = ref(false)
 const saveDialogOpen = ref(false)
@@ -90,8 +91,8 @@ function stopResize() {
                 <p class="truncate text-xs text-muted-foreground" :title="document.config.path || undefined">{{ document.config.path || 'Dropped file · Reload to select original file' }}</p>
                 <p v-if="document.config.attachment" class="truncate text-xs text-muted-foreground" :title="document.config.attachment.filename">Embedded XML: {{ document.config.attachment.filename }}</p>
             </div>
-            <span class="rounded-md border bg-muted/40 px-2 py-1 font-mono text-xs text-muted-foreground" title="Selected model's syntax binding">{{ document.result.syntax }}</span>
-            <span v-if="profileSelected" class="rounded-md border bg-muted/40 px-2 py-1 text-xs text-muted-foreground" title="Profile based on EN 16931:2017">{{ profileLabel }}</span>
+            <span class="rounded-md border bg-muted/40 px-2 py-1 font-mono text-xs text-muted-foreground" title="Selected model's syntax binding (not a detected syntax release)">{{ document.result.syntax }}</span>
+            <span v-if="profileSelected" class="rounded-md border bg-muted/40 px-2 py-1 text-xs text-muted-foreground" :title="document.result.resolvedProfile ? 'Applied ZUGFeRD 2.5.2 / Factur-X 1.09.2 mappings; BT-24 identifies the profile, not the release.' : 'Profile based on EN 16931:2017'">{{ profileLabel }}</span>
             <span v-else-if="document.config.attachment?.declaredProfile" class="rounded-md border bg-muted/40 px-2 py-1 text-xs text-muted-foreground" title="Base-model preview only">{{ document.config.attachment.declaredProfile }} · preview</span>
             <Button v-if="document.config.attachment" variant="outline" size="icon" :disabled="document.busy" title="Save embedded XML" aria-label="Save embedded XML" @click="openSaveDialog">
                 <Download class="size-4 shrink-0" aria-hidden="true" />

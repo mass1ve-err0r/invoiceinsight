@@ -45,7 +45,7 @@ const matches = computed(() => flatMode.value
                 <Input
                     type="search"
                     class="w-full pl-9"
-                    placeholder="Search by name or ID (e.g. 34, DEX-001)"
+                    placeholder="Search by name or ID (e.g. 34, DEX-001, X-304)"
                     aria-label="Search business terms and groups"
                     :model-value="search"
                     @update:model-value="$emit('search', String($event ?? ''))"
@@ -79,7 +79,7 @@ const matches = computed(() => flatMode.value
                 <p class="px-1 text-xs text-muted-foreground">{{ matches.length }} {{ matches.length === 1 ? 'result' : 'results' }}</p>
                 <div v-for="entry in matches" :key="entry.key" class="space-y-1">
                     <p v-if="entry.path.length" class="break-words px-1 text-[10px] text-muted-foreground">{{ entry.path.join(' › ') }}</p>
-                    <BusinessTermCard v-if="entry.kind === 'term'" :id="entry.id" :term="entry.item" :status="entry.status" @highlight="$emit('highlight', $event)" />
+                    <BusinessTermCard v-if="entry.kind === 'term'" :id="entry.id" :term="entry.item" :status="entry.status" :filters="filters" :flat="!search.trim()" @highlight="$emit('highlight', $event)" />
                     <BusinessGroupCard v-else :id="entry.id" :group="entry.item" :status="entry.status" :index="entry.index" :count="entry.count" :depth="0" summary-only />
                 </div>
                 <p v-if="!matches.length" class="px-2 py-3 text-xs text-muted-foreground">No matching business terms or groups.</p>

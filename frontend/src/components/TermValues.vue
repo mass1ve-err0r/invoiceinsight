@@ -1,11 +1,19 @@
 <script setup>
 import { Button } from '@/shadcn/components/ui/button'
+import { isItemVisible, termStatus } from '@/lib/semanticFilters'
 
 defineProps({
-    values: { type: Array, required: true }
+    values: { type: Array, required: true },
+    filters: { type: Object, default: () => ({}) },
+    flat: { type: Boolean, default: false }
 })
 
 defineEmits(['highlight'])
+
+function visibleQualifiers(match, filters, flat) {
+    return (match.qualifiers || []).filter(qualifier => !qualifier.scoped
+        || (!flat && isItemVisible(qualifier, termStatus(qualifier, !match.line), filters)))
+}
 </script>
 
 <template>
@@ -25,10 +33,15 @@ defineEmits(['highlight'])
                 <span aria-hidden="true">→</span>
             </Button>
         </div>
-        <div v-if="match.qualifiers?.length" class="ml-3 space-y-2 border-l pl-3">
-            <div v-for="qualifier in match.qualifiers" :key="qualifier.id" class="space-y-1">
-                <p class="text-xs text-muted-foreground"><span class="font-mono">{{ qualifier.id }}</span> · {{ qualifier.name }}</p>
-                <TermValues :values="qualifier.values" @highlight="$emit('highlight', $event)" />
+        <div v-if="visibleQualifiers(match, filters, flat).length" class="ml-3 space-y-2 border-l pl-3">
+            <div v-for="qualifier in visibleQualifiers(match, filters, flat)" :key="qualifier.id" class="space-y-1"
+                :class="qualifier.scoped && termStatus(qualifier) !== 'populated' ? 'rounded border border-red-300 p-2 dark:border-red-900' : ''">
+                <p class="flex flex-wrap items-center gap-1 text-xs text-muted-foreground"><span class="font-mono">{{ qualifier.id }}</span> · {{ qualifier.name }}
+                    <span v-if="qualifier.baseCardinality" class="rounded border px-1 line-through" title="ZUGFeRD 2.5.2 EN16931 profile · local XML scope">EN16931: {{ qualifier.baseCardinality }}</span>
+                    <span v-if="qualifier.scoped" class="rounded border px-1" title="Local CII attribute occurrence range">{{ qualifier.cardinality }}</span>
+                </p>
+                <TermValues :values="qualifier.values" :filters="filters" :flat="flat" @highlight="$emit('highlight', $event)" />
+                <p v-if="qualifier.scoped && termStatus(qualifier) !== 'populated'" class="text-xs italic text-muted-foreground">{{ qualifier.values.length ? 'Empty value' : 'Not populated' }}</p>
             </div>
         </div>
     </div>
