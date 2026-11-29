@@ -2,9 +2,10 @@
 // Created by Saadat Baig on 28.11.26.
 //
 #include "invoice_bindings.h"
-#include "../../xml/extractor.h"
+#include "../../parsers/xml.h"
+#include "../../parsers/facturx.h"
 #include "../../xml/xml_document.h"
-#include "../../pdf/extractor.h"
+#include "../../pdf/attachment_extractor.h"
 
 #include <qpdf/QUtil.hh>
 
@@ -23,6 +24,7 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+
 
 namespace InvoiceInsight
 {
@@ -157,6 +159,13 @@ namespace InvoiceInsight
             const auto &registry = revised ? en16931_2026 : en16931_2017;
             XmlDocument document(xml);
             const auto syntax = detectSyntax(document, revised);
+            if (profile == "zugferd-2.5.2" || profile == "zugferd-2.5.2-en16931" || profile == "zugferd-2.5.2-extended") {
+                if (revised || syntax != "cii-d16b") {
+                    throw std::invalid_argument("ZUGFeRD 2.5.2 requires CII with EN 16931:2017 as the base reference");
+                }
+                auto result = FacturXExtractor::extract(document, profile);
+                return {.error = {}, .xml = std::move(xml), .result = std::move(result)};
+            }
             const SemanticModelRegistry *extension = nullptr;
 
             std::string_view overrideResource;
@@ -166,8 +175,6 @@ namespace InvoiceInsight
                 }
                 if (profile == "peppol-bis-billing-3.0") {
                     overrideResource = "profiles/peppol-bis-billing-3.0.json";
-                } else if (profile == "zugferd-en16931") {
-                    overrideResource = "profiles/zugferd-en16931.json";
                 } else if (profile == "xrechnung-3.0" || profile == "xrechnung-3.0-extension") {
                     overrideResource = "profiles/xrechnung-3.0.json";
                     if (profile == "xrechnung-3.0-extension") {
@@ -221,11 +228,13 @@ namespace InvoiceInsight
                 payload.profile = "peppol-bis-billing-3.0";
             } else if (identifier == en16931) {
                 if (cii) {
-                    payload.profile = "zugferd-en16931";
+                    payload.profile = "zugferd-2.5.2-en16931";
                 }
                 if (name == "xrechnung.xml") {
                     payload.warning = "The attachment is named xrechnung.xml, but BT-24 declares EN 16931, not XRechnung. Using the declared model.";
                 }
+            } else if (cii && identifier == "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended") {
+                payload.profile = "zugferd-2.5.2-extended";
             } else if (identifier.empty() && name == "xrechnung.xml") {
                 payload.profile = "xrechnung-3.0";
                 payload.warning = "XRechnung 3.0 inferred from attachment name; BT-24 is absent.";
