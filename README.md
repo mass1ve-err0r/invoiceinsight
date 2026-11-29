@@ -2,6 +2,7 @@
     <img src="assets/icon.png" alt="InvoiceInsight" width="128" />
     <h1>InvoiceInsight</h1>
     <p>A lightweight, blazing fast native desktop application for semantic e-invoice inspection.</p>
+<img src="docs/images/Example-1.png" alt="InvoiceInsight application preview" width="100%" />
 </div>
 
 
