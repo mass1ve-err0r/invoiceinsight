@@ -17,6 +17,8 @@ function createDocument() {
         highlightRequest: 0,
         showMissing: false,
         showMissingOptional: false,
+        mergeLists: false,
+        search: '',
         showProfile: false,
         split: 52,
         busy: false,
@@ -198,6 +200,8 @@ function highlight(document, line) {
             @highlight="highlight(activeDocument, $event)"
             @missing="activeDocument.showMissing = $event"
             @missing-optional="activeDocument.showMissingOptional = $event"
+            @merge-lists="activeDocument.mergeLists = $event"
+            @search="activeDocument.search = $event"
             @profile-visibility="activeDocument.showProfile = $event"
             @split="activeDocument.split = $event"
         />

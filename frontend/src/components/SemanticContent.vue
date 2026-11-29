@@ -2,56 +2,66 @@
 import { computed } from 'vue'
 import BusinessTermCard from '@/components/BusinessTermCard.vue'
 import BusinessGroupCard from '@/components/BusinessGroupCard.vue'
+import { ordered, isProfileVisible, isItemVisible, hasVisibleDescendant, termStatus, groupStatus } from '@/lib/semanticFilters'
 
 const props = defineProps({
     content: { type: Object, required: true },
     showMissing: { type: Boolean, default: false },
     showMissingOptional: { type: Boolean, default: false },
     showProfile: { type: Boolean, default: false },
-    depth: { type: Number, default: 0 }
+    depth: { type: Number, default: 0 },
+    parentAbsent: { type: Boolean, default: false }
 })
 
 defineEmits(['highlight'])
 
-const collator = new Intl.Collator('en', { numeric: true })
-const ordered = object => Object.entries(object).sort(([a], [b]) => collator.compare(a, b))
-function isVisible(item, populated) {
-    if (item.profileField && !props.showProfile) {
-        return false
-    }
+// This component renders the normal grouped view, including additive filters.
+const filters = computed(() => ({
+    showMissing: props.showMissing,
+    showMissingOptional: props.showMissingOptional,
+    showProfile: props.showProfile,
+    mergeLists: true
+}))
 
-    if (populated) {
-        return true
-    }
+const terms = computed(() => ordered(props.content.terms)
+    .map(([id, term]) => ({ id, term, status: termStatus(term, props.parentAbsent) }))
+    .filter(entry => isItemVisible(entry.term, entry.status, filters.value)))
 
-    // Only the effective cardinality determines which missing filter applies.
-    const minimum = item.cardinality.split('..')[0]
-
-    return (minimum === '1' && props.showMissing)
-        || (minimum === '0' && props.showMissingOptional)
-}
-
-const terms = computed(() => ordered(props.content.terms).filter(([, term]) => isVisible(term, term.values.length > 0)))
-const groups = computed(() => ordered(props.content.groups).map(([id, instances]) => [id, instances.filter(group => isVisible(group, group.line !== 0))]).filter(([, instances]) => instances.length > 0))
+const groups = computed(() => ordered(props.content.groups)
+    .map(([id, instances]) => [id, instances.map((group, index) => {
+        const status = groupStatus(group, props.parentAbsent)
+        return {
+            group,
+            index,
+            count: instances.length,
+            status,
+            visible: isItemVisible(group, status, filters.value)
+        }
+    }).filter(entry => isProfileVisible(entry.group, filters.value)
+        && (entry.visible || hasVisibleDescendant(entry.group, filters.value, entry.status !== 'populated')))])
+    .filter(([, instances]) => instances.length > 0))
 </script>
 
 <template>
     <div class="min-w-0 space-y-2">
         <BusinessTermCard
-            v-for="[id, term] in terms"
-            :id="id"
-            :key="id"
-            :term="term"
+            v-for="entry in terms"
+            :id="entry.id"
+            :key="entry.id"
+            :term="entry.term"
+            :status="entry.status"
             @highlight="$emit('highlight', $event)"
         />
         <template v-for="[id, instances] in groups" :key="id">
             <BusinessGroupCard
-                v-for="(group, index) in instances"
+                v-for="entry in instances"
                 :id="id"
-                :key="`${id}-${index}`"
-                :group="group"
-                :index="index"
-                :count="instances.length"
+                :key="`${id}-${entry.index}`"
+                :group="entry.group"
+                :status="entry.status"
+                :index="entry.index"
+                :count="entry.count"
+                :context-only="!entry.visible"
                 :depth="depth"
                 :show-missing="showMissing"
                 :show-missing-optional="showMissingOptional"

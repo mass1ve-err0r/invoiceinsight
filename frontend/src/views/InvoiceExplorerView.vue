@@ -5,7 +5,7 @@ import InvoiceBrowser from '@/components/InvoiceBrowser.vue'
 import XmlPreview from '@/components/XmlPreview.vue'
 
 const props = defineProps({ document: { type: Object, required: true } })
-const emit = defineEmits(['reload', 'highlight', 'missing', 'missing-optional', 'split', 'profile-visibility'])
+const emit = defineEmits(['reload', 'highlight', 'missing', 'missing-optional', 'merge-lists', 'search', 'split', 'profile-visibility'])
 const profileSelected = computed(() => props.document.config.profile !== 'none')
 const profileSupported = computed(() => props.document.result.hasProfileFields)
 const profileLabel = computed(() => ({
@@ -63,7 +63,21 @@ function stopResize() {
             :class="{ 'select-none': dragging }"
             :style="{ gridTemplateColumns: `minmax(0, ${document.split}fr) 8px minmax(0, ${100 - document.split}fr)` }"
         >
-            <InvoiceBrowser :result="document.result" :show-missing="document.showMissing" :show-missing-optional="document.showMissingOptional" :profile-supported="profileSupported" :show-profile="document.showProfile" @profile-visibility="$emit('profile-visibility', $event)" @highlight="$emit('highlight', $event)" @missing="$emit('missing', $event)" @missing-optional="$emit('missing-optional', $event)" />
+            <InvoiceBrowser
+                :result="document.result"
+                :show-missing="document.showMissing"
+                :show-missing-optional="document.showMissingOptional"
+                :merge-lists="document.mergeLists"
+                :search="document.search"
+                :profile-supported="profileSupported"
+                :show-profile="document.showProfile"
+                @profile-visibility="$emit('profile-visibility', $event)"
+                @highlight="$emit('highlight', $event)"
+                @missing="$emit('missing', $event)"
+                @missing-optional="$emit('missing-optional', $event)"
+                @merge-lists="$emit('merge-lists', $event)"
+                @search="$emit('search', $event)"
+            />
             <div
                 role="separator"
                 aria-label="Resize invoice and XML panels"
