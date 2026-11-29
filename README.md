@@ -26,13 +26,11 @@ InvoiceInsight enables users to explore electronic invoices at the business term
 
 ### Supported Profiles
 
-This list will gradually expand, as I remodel e-invoice standards for InvoiceInsight.<br>
-The foundation is EN16931.
-
 - Peppol BIS 3.0 Billing
 - XRechnung 3.x
 - XRechnung 3.x Extension
 
+This list will gradually expand, as I remodel e-invoice standards for InvoiceInsight.
 
 ## 3rd Party Licenses & Acknowledgements
 
