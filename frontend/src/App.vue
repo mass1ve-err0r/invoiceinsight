@@ -10,12 +10,14 @@ let nextId = 1
 function createDocument() {
     return {
         id: nextId++,
-        config: { path: '', filename: '', model: 'en16931-2017' },
+        config: { path: '', filename: '', model: 'en16931-2017', profile: 'none' },
         xml: '',
         result: null,
         selectedLine: null,
         highlightRequest: 0,
         showMissing: false,
+        showMissingOptional: false,
+        showProfile: false,
         split: 52,
         busy: false,
         error: ''
@@ -51,7 +53,11 @@ function closeTab(id) {
 async function inspect(document, config, xml = null) {
     const response = xml === null
         ? await native.inspectInvoice(config)
-        : await native.inspectInvoiceXml(xml, config.model)
+        : await native.inspectInvoiceXml(xml, config.model, config.profile)
+    if (document.config.profile !== config.profile) {
+        document.showProfile = false
+    }
+
     document.config = config
     document.xml = response.xml
     document.result = markRaw(response.result)
@@ -107,16 +113,30 @@ async function openDroppedFile(document, files) {
 }
 
 async function changeModel(document, model) {
-    if (document.busy || document.config.model === model) {
+    if (document.busy || document.config.profile !== 'none' || document.config.model === model) {
         return
     }
+
+    const profile = 'none'
 
     if (!document.result) {
-        document.config.model = model
+        document.config = { ...document.config, model, profile }
         return
     }
 
-    await reload(document, { ...document.config, model })
+    await reload(document, { ...document.config, model, profile })
+}
+
+function changeProfile(document, profile) {
+    if (document.busy || document.result) {
+        return
+    }
+
+    document.config = {
+        ...document.config,
+        model: profile === 'none' ? document.config.model : 'en16931-2017',
+        profile
+    }
 }
 
 async function reload(document, config = { ...document.config }) {
@@ -124,7 +144,7 @@ async function reload(document, config = { ...document.config }) {
         return
     }
 
-    if (!config.path && config.model === document.config.model) {
+    if (!config.path && config.model === document.config.model && config.profile === document.config.profile) {
         await openFile(document)
         return
     }
@@ -159,23 +179,26 @@ function highlight(document, line) {
 
         <LandingView
             v-if="!activeDocument.result"
-            :key="activeDocument.id"
+            :key="`landing-${activeDocument.id}`"
             :model="activeDocument.config.model"
+            :profile="activeDocument.config.profile"
             :busy="activeDocument.busy"
             :error="activeDocument.error"
             @open="openFile(activeDocument)"
             @drop-file="openDroppedFile(activeDocument, $event)"
             @model="changeModel(activeDocument, $event)"
+            @profile="changeProfile(activeDocument, $event)"
         />
 
         <InvoiceExplorerView
             v-else
-            :key="activeDocument.id"
+            :key="`explorer-${activeDocument.id}`"
             :document="activeDocument"
             @reload="reload(activeDocument)"
-            @model="changeModel(activeDocument, $event)"
             @highlight="highlight(activeDocument, $event)"
             @missing="activeDocument.showMissing = $event"
+            @missing-optional="activeDocument.showMissingOptional = $event"
+            @profile-visibility="activeDocument.showProfile = $event"
             @split="activeDocument.split = $event"
         />
     </main>

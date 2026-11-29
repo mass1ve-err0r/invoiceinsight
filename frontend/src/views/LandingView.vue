@@ -1,16 +1,18 @@
 <script setup>
 import { ref } from 'vue'
+import { ReceiptEuro } from 'lucide-vue-next'
+import ProfileSelect from '@/components/ProfileSelect.vue'
 import { Button } from '@/shadcn/components/ui/button'
 import ModelSelect from '@/components/ModelSelect.vue'
-import { FileSearchCorner } from 'lucide-vue-next'
 
 const props = defineProps({
     model: { type: String, required: true },
+    profile: { type: String, required: true },
     busy: { type: Boolean, default: false },
     error: { type: String, default: '' }
 })
 
-const emit = defineEmits(['open', 'model', 'drop-file'])
+const emit = defineEmits(['open', 'model', 'drop-file', 'profile'])
 const dragging = ref(false)
 
 function dragOver(event) {
@@ -37,15 +39,11 @@ function dropFile(event) {
 <template>
     <section class="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-muted/20 p-8" @dragover.prevent @drop.prevent>
         <div class="w-full max-w-lg text-center">
-          <div class="mx-auto mb-6 flex size-16 shrink-0 items-center justify-center rounded-2xl border bg-background shadow-sm">
-            <FileSearchCorner
-                :size="32"
-                :stroke-width="1.5"
-                class="size-8 shrink-0 text-foreground"
-                aria-hidden="true"
-            />
-          </div>
-            <h1 class="text-3xl font-semibold tracking-tight">E-Invoice Workspace</h1>
+            <div class="mx-auto mb-6 flex size-16 shrink-0 items-center justify-center rounded-2xl border bg-background shadow-sm">
+                <ReceiptEuro :size="32" :stroke-width="1.5" class="size-8 shrink-0 text-foreground" aria-hidden="true" />
+            </div>
+            <p class="mb-2 text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">Invoice workspace</p>
+            <h1 class="text-3xl font-semibold tracking-tight">Inspect an e-invoice</h1>
             <p class="mx-auto mt-3 max-w-sm text-sm leading-6 text-muted-foreground">Explore business terms, business groups and the original XML in a single workspace.</p>
 
             <div class="mt-8 rounded-xl border bg-background p-8 shadow-sm">
@@ -63,10 +61,14 @@ function dropFile(event) {
                     </Button>
                 </div>
                 <div class="mt-5 flex justify-center">
-                    <ModelSelect :model="model" :disabled="busy" @change="$emit('model', $event)" />
+                    <ModelSelect :model="model" :disabled="busy || profile !== 'none'" @change="$emit('model', $event)" />
+                </div>
+                <div class="mt-3 flex justify-center">
+                    <ProfileSelect :profile="profile" :disabled="busy" @change="$emit('profile', $event)" />
                 </div>
                 <p v-if="error" role="alert" class="mt-4 break-words text-left text-sm text-destructive">{{ error }}</p>
             </div>
+            <p class="mt-5 text-xs text-muted-foreground">Processed locally. Your invoice never leaves this application.</p>
         </div>
     </section>
 </template>

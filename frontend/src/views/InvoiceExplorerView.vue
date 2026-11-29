@@ -1,12 +1,18 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { Button } from '@/shadcn/components/ui/button'
-import ModelSelect from '@/components/ModelSelect.vue'
 import InvoiceBrowser from '@/components/InvoiceBrowser.vue'
 import XmlPreview from '@/components/XmlPreview.vue'
 
 const props = defineProps({ document: { type: Object, required: true } })
-const emit = defineEmits(['reload', 'model', 'highlight', 'missing', 'split'])
+const emit = defineEmits(['reload', 'highlight', 'missing', 'missing-optional', 'split', 'profile-visibility'])
+const profileSelected = computed(() => props.document.config.profile !== 'none')
+const profileSupported = computed(() => props.document.result.hasProfileFields)
+const profileLabel = computed(() => ({
+    'peppol-bis-billing-3.0': 'Peppol BIS Billing 3.0',
+    'xrechnung-3.0': 'XRechnung 3.0',
+    'xrechnung-3.0-extension': 'XRechnung 3.0 Extension'
+})[props.document.config.profile])
 const workspace = ref(null)
 const dragging = ref(false)
 
@@ -45,7 +51,7 @@ function stopResize() {
                 <p class="truncate text-xs text-muted-foreground" :title="document.config.path || undefined">{{ document.config.path || 'Dropped file · Reload to select original file' }}</p>
             </div>
             <span class="rounded-md border bg-muted/40 px-2 py-1 font-mono text-xs text-muted-foreground" title="Selected model's syntax binding">{{ document.result.syntax }}</span>
-            <ModelSelect :model="document.config.model" :disabled="document.busy" @change="$emit('model', $event)" />
+            <span v-if="profileSelected" class="rounded-md border bg-muted/40 px-2 py-1 text-xs text-muted-foreground" title="Profile based on EN 16931:2017">{{ profileLabel }}</span>
             <Button variant="outline" :disabled="document.busy" :title="document.config.path ? 'Reload from disk' : 'Select the original file to enable reload from disk'" @click="$emit('reload')">
                 <span aria-hidden="true">↻</span> {{ document.busy ? 'Reading…' : 'Reload' }}
             </Button>
@@ -57,7 +63,7 @@ function stopResize() {
             :class="{ 'select-none': dragging }"
             :style="{ gridTemplateColumns: `minmax(0, ${document.split}fr) 8px minmax(0, ${100 - document.split}fr)` }"
         >
-            <InvoiceBrowser :result="document.result" :show-missing="document.showMissing" @highlight="$emit('highlight', $event)" @missing="$emit('missing', $event)" />
+            <InvoiceBrowser :result="document.result" :show-missing="document.showMissing" :show-missing-optional="document.showMissingOptional" :profile-supported="profileSupported" :show-profile="document.showProfile" @profile-visibility="$emit('profile-visibility', $event)" @highlight="$emit('highlight', $event)" @missing="$emit('missing', $event)" @missing-optional="$emit('missing-optional', $event)" />
             <div
                 role="separator"
                 aria-label="Resize invoice and XML panels"

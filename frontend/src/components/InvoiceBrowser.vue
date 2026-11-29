@@ -1,13 +1,17 @@
 <script setup>
+import { Checkbox } from '@/shadcn/components/ui/checkbox'
 import SemanticContent from '@/components/SemanticContent.vue'
 import TermValues from '@/components/TermValues.vue'
 
 defineProps({
     result: { type: Object, required: true },
-    showMissing: { type: Boolean, default: false }
+    showMissing: { type: Boolean, default: false },
+    showMissingOptional: { type: Boolean, default: false },
+    profileSupported: { type: Boolean, default: false },
+    showProfile: { type: Boolean, default: false }
 })
 
-defineEmits(['highlight', 'missing'])
+defineEmits(['highlight', 'missing', 'missing-optional', 'profile-visibility'])
 </script>
 
 <template>
@@ -17,13 +21,23 @@ defineEmits(['highlight', 'missing'])
                 <h2 class="text-sm font-semibold">Invoice insights</h2>
                 <p class="mt-0.5 text-xs text-muted-foreground">Business terms &amp; groups</p>
             </div>
-            <label class="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-                <input type="checkbox" class="size-3.5 accent-primary" :checked="showMissing" @change="$emit('missing', $event.target.checked)" />
-                Show missing terms
-            </label>
+            <div class="flex flex-col items-start gap-2">
+                <div class="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Checkbox id="show-missing-items" class="size-3.5" :model-value="showMissing" @update:model-value="$emit('missing', $event === true)" />
+                    <label for="show-missing-items" class="cursor-pointer">Show missing items</label>
+                </div>
+                <div class="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Checkbox id="show-missing-optional" class="size-3.5" :model-value="showMissingOptional" @update:model-value="$emit('missing-optional', $event === true)" />
+                    <label for="show-missing-optional" class="cursor-pointer">Show optionally missing items</label>
+                </div>
+                <div v-if="profileSupported" class="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Checkbox id="show-profile-fields" class="size-3.5" :model-value="showProfile" @update:model-value="$emit('profile-visibility', $event === true)" />
+                    <label for="show-profile-fields" class="cursor-pointer">Show profile fields</label>
+                </div>
+            </div>
         </div>
         <div class="min-h-0 flex-1 overflow-auto p-4">
-            <SemanticContent :content="result" :show-missing="showMissing" @highlight="$emit('highlight', $event)" />
+            <SemanticContent :content="result" :show-missing="showMissing" :show-missing-optional="showMissingOptional" :show-profile="profileSupported && showProfile" @highlight="$emit('highlight', $event)" />
             <details v-if="result.unassigned.length" class="mt-4 rounded-lg border border-amber-500/40 bg-card">
                 <summary class="cursor-pointer px-3 py-3 text-sm font-semibold">Mapping diagnostics · {{ result.unassigned.length }}</summary>
                 <div class="space-y-3 border-t p-3">

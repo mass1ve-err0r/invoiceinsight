@@ -12,7 +12,8 @@ export const native = {
     async inspectInvoice(config) {
         const response = await window.saucer.exposed.inspectInvoice({
             path: config.path,
-            model: config.model
+            model: config.model,
+            profile: config.profile
         })
 
         if (response.error) {
@@ -22,8 +23,8 @@ export const native = {
         return response
     },
 
-    async inspectInvoiceXml(xml, model) {
-        const response = await window.saucer.exposed.inspectInvoiceXml(xml, model)
+    async inspectInvoiceXml(xml, model, profile) {
+        const response = await window.saucer.exposed.inspectInvoiceXml(xml, model, profile)
 
         if (response.error) {
             throw new Error(response.error)

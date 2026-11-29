@@ -17,7 +17,9 @@
 #include <string>
 #include <utility>
 
-namespace InvoiceInsight {
+
+namespace InvoiceInsight
+{
     struct PickResult {
         std::string path;
         std::string error;
@@ -26,6 +28,7 @@ namespace InvoiceInsight {
     struct InspectionConfig {
         std::string path;
         std::string model;
+        std::string profile;
     };
 
     struct InspectionResponse {
@@ -113,7 +116,7 @@ namespace InvoiceInsight {
 
             throw std::runtime_error("Unsupported invoice XML root or namespace");
         }
-        InspectionResponse inspectXml(std::string xml, const std::string &model,
+        InspectionResponse inspectXml(std::string xml, const std::string &model, const std::string &profile,
                                       const SemanticModelRegistry &en16931_2017, const SemanticModelRegistry &en16931_2026) {
             if (model != "en16931-2017" && model != "en16931-2026") {
                 throw std::invalid_argument("Unsupported semantic model");
@@ -131,7 +134,30 @@ namespace InvoiceInsight {
             const auto &registry = revised ? en16931_2026 : en16931_2017;
             XmlDocument document(xml);
             const auto syntax = detectSyntax(document, revised);
-            auto result = InvoiceExtractor(registry).extract(document, syntax);
+            const SemanticModelRegistry *extension = nullptr;
+
+            std::string_view overrideResource;
+            if (profile != "none") {
+                if (revised) {
+                    throw std::invalid_argument("Selected profile requires EN 16931:2017");
+                }
+                if (profile == "peppol-bis-billing-3.0") {
+                    overrideResource = "profiles/peppol-bis-billing-3.0.json";
+                } else if (profile == "xrechnung-3.0" || profile == "xrechnung-3.0-extension") {
+                    overrideResource = "profiles/xrechnung-3.0.json";
+                    if (profile == "xrechnung-3.0-extension") {
+                        if (syntax != "ubl-2.1-invoice") {
+                            throw std::invalid_argument("XRechnung Extension requires UBL Invoice");
+                        }
+                        static const SemanticModelRegistry xrechnung("profiles/xrechnung-3.0-extension.json");
+                        extension = &xrechnung;
+                    }
+                } else {
+                    throw std::invalid_argument("Unknown semantic profile");
+                }
+            }
+
+            auto result = InvoiceExtractor(registry, overrideResource, extension).extract(document, syntax);
 
             return {.error = {}, .xml = std::move(xml), .result = std::move(result)};
         }
@@ -155,18 +181,19 @@ namespace InvoiceInsight {
 
         webview.expose("inspectInvoice", [&en16931_2017, &en16931_2026](const InspectionConfig &config) -> InspectionResponse {
             try {
-                return inspectXml(readXml(config.path), config.model, en16931_2017, en16931_2026);
+                return inspectXml(readXml(config.path), config.model, config.profile, en16931_2017, en16931_2026);
             } catch (const std::exception &error) {
                 return {.error = error.what(), .xml = {}, .result = {}};
             }
         });
 
-        webview.expose("inspectInvoiceXml", [&en16931_2017, &en16931_2026](const std::string &xml, const std::string &model) -> InspectionResponse {
+        webview.expose("inspectInvoiceXml", [&en16931_2017, &en16931_2026](const std::string &xml, const std::string &model, const std::string &profile) -> InspectionResponse {
             try {
-                return inspectXml(xml, model, en16931_2017, en16931_2026);
+                return inspectXml(xml, model, profile, en16931_2017, en16931_2026);
             } catch (const std::exception &error) {
                 return {.error = error.what(), .xml = {}, .result = {}};
             }
         });
     }
+
 }

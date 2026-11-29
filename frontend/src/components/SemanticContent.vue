@@ -6,6 +6,8 @@ import BusinessGroupCard from '@/components/BusinessGroupCard.vue'
 const props = defineProps({
     content: { type: Object, required: true },
     showMissing: { type: Boolean, default: false },
+    showMissingOptional: { type: Boolean, default: false },
+    showProfile: { type: Boolean, default: false },
     depth: { type: Number, default: 0 }
 })
 
@@ -13,8 +15,24 @@ defineEmits(['highlight'])
 
 const collator = new Intl.Collator('en', { numeric: true })
 const ordered = object => Object.entries(object).sort(([a], [b]) => collator.compare(a, b))
-const terms = computed(() => ordered(props.content.terms).filter(([, term]) => props.showMissing || term.values.length > 0))
-const groups = computed(() => ordered(props.content.groups))
+function isVisible(item, populated) {
+    if (item.profileField && !props.showProfile) {
+        return false
+    }
+
+    if (populated) {
+        return true
+    }
+
+    // Only the effective cardinality determines which missing filter applies.
+    const minimum = item.cardinality.split('..')[0]
+
+    return (minimum === '1' && props.showMissing)
+        || (minimum === '0' && props.showMissingOptional)
+}
+
+const terms = computed(() => ordered(props.content.terms).filter(([, term]) => isVisible(term, term.values.length > 0)))
+const groups = computed(() => ordered(props.content.groups).map(([id, instances]) => [id, instances.filter(group => isVisible(group, group.line !== 0))]).filter(([, instances]) => instances.length > 0))
 </script>
 
 <template>
@@ -36,9 +54,11 @@ const groups = computed(() => ordered(props.content.groups))
                 :count="instances.length"
                 :depth="depth"
                 :show-missing="showMissing"
+                :show-missing-optional="showMissingOptional"
+                :show-profile="showProfile"
                 @highlight="$emit('highlight', $event)"
             />
         </template>
-        <p v-if="!terms.length && !groups.length" class="px-2 py-3 text-xs text-muted-foreground">No {{ showMissing ? 'supported' : 'populated' }} terms in this group.</p>
+        <p v-if="!terms.length && !groups.length" class="px-2 py-3 text-xs text-muted-foreground">No {{ showMissing || showMissingOptional ? 'visible' : 'populated' }} terms in this group.</p>
     </div>
 </template>

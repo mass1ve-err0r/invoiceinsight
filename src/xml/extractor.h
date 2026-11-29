@@ -4,13 +4,12 @@
 #pragma once
 
 #include "../intrinsics/semantic_model_registry.h"
-#include "xml_document.h"
+#include "../xml/xml_document.h"
 
 #include <map>
 #include <string>
 #include <string_view>
 #include <vector>
-
 
 namespace InvoiceInsight {
     struct ExtractedValue;
@@ -32,6 +31,8 @@ namespace InvoiceInsight {
         std::string cardinality;
         std::string type;
         std::vector<ExtractedValue> values;
+        std::string baseCardinality;
+        bool profileField = false;
     };
 
     struct ExtractedGroup {
@@ -40,6 +41,8 @@ namespace InvoiceInsight {
         long line;
         std::map<std::string, ExtractedTerm> terms;
         std::map<std::string, std::vector<ExtractedGroup>> groups;
+        std::string baseCardinality;
+        bool profileField = false;
     };
 
     struct UnassignedMatch {
@@ -54,11 +57,12 @@ namespace InvoiceInsight {
         std::map<std::string, ExtractedTerm> terms;
         std::map<std::string, std::vector<ExtractedGroup>> groups;
         std::vector<UnassignedMatch> unassigned;
+        bool hasProfileFields = false;
     };
 
     class InvoiceExtractor final {
     public:
-        explicit InvoiceExtractor(const SemanticModelRegistry &registry) noexcept;
+        explicit InvoiceExtractor(const SemanticModelRegistry &registry, std::string_view overrideResource = {}, const SemanticModelRegistry *extension = nullptr);
 
         InvoiceExtractor(const SemanticModelRegistry &&) = delete;
 
@@ -66,6 +70,7 @@ namespace InvoiceInsight {
 
     private:
         const SemanticModelRegistry &registry;
+        std::string overrideResource;
+        const SemanticModelRegistry *extension;
     };
-
 }
