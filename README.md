@@ -24,7 +24,7 @@ InvoiceInsight enables users to explore electronic invoices at the business term
 - Multi-document inspection with drag-and-drop
 - Fully local processing
 
-### Current Supported Profiles
+### Supported Profiles
 
 This list will gradually expand, as I remodel e-invoice standards for InvoiceInsight.<br>
 The foundation is EN16931.
