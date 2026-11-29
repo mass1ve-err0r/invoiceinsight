@@ -72,10 +72,36 @@ jobs:
       - name: Configure and build
         shell: pwsh
         run: |
+          $prefix = "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows-static"
+
+          $zlib = Get-ChildItem "$prefix/lib" -File |
+            Where-Object { $_.Name -in @("zs.lib", "libzs.lib", "zlib.lib", "zlibstatic.lib", "z.lib") } |
+            Select-Object -First 1
+
+          $jpeg = Get-ChildItem "$prefix/lib" -File |
+            Where-Object { $_.Name -in @("jpeg.lib", "libjpeg.lib") } |
+            Select-Object -First 1
+
+          if (-not $zlib) {
+            throw "Static zlib library not found"
+          }
+
+          if (-not $jpeg) {
+            throw "Static JPEG library not found"
+          }
+
+          Write-Host "Using zlib: $($zlib.FullName)"
+          Write-Host "Using JPEG: $($jpeg.FullName)"
+
           cmake -S . -B build -G "Visual Studio 18 2026" -A x64 `
             "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
             -DVCPKG_TARGET_TRIPLET=x64-windows-static `
-            -DVCPKG_MANIFEST_MODE=OFF
+            -DVCPKG_MANIFEST_MODE=OFF `
+            "-DZLIB_H_PATH:PATH=$prefix/include" `
+            "-DZLIB_LIB_PATH:FILEPATH=$($zlib.FullName)" `
+            "-DLIBJPEG_H_PATH:PATH=$prefix/include" `
+            "-DLIBJPEG_LIB_PATH:FILEPATH=$($jpeg.FullName)"
+
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build build --config Release --target invoiceinsight --parallel 2
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
