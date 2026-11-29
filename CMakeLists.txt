@@ -90,7 +90,13 @@ if(NOT QPDF_LIBRARY_TYPE STREQUAL "STATIC_LIBRARY")
     message(FATAL_ERROR "Expected QPDF to be a static library")
 endif()
 
-find_program(NPM_EXECUTABLE npm REQUIRED)
+if(WIN32)
+    find_program(NPM_EXECUTABLE NAMES npm.cmd REQUIRED)
+else()
+    find_program(NPM_EXECUTABLE NAMES npm REQUIRED)
+endif()
+
+message(STATUS "Using npm: ${NPM_EXECUTABLE}")
 set(FRONTEND_DIR "${CMAKE_CURRENT_SOURCE_DIR}/frontend")
 set(FRONTEND_DIST_DIR "${FRONTEND_DIR}/dist")
 
