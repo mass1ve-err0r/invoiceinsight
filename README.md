@@ -29,6 +29,7 @@ InvoiceInsight enables users to explore electronic invoices at the business term
 - Peppol BIS 3.0 Billing
 - XRechnung 3.x
 - XRechnung 3.x Extension
+- ZUGFeRD 2.5.2
 
 This list will gradually expand, as I remodel e-invoice standards for InvoiceInsight.
 
