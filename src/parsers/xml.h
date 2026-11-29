@@ -11,13 +11,19 @@
 #include <string_view>
 #include <vector>
 
-namespace InvoiceInsight {
+namespace InvoiceInsight
+{
     struct ExtractedValue;
 
     struct ExtractedQualifier {
         std::string id;
         std::string name;
         std::vector<ExtractedValue> values;
+        std::string cardinality;
+        std::string type;
+        std::string baseCardinality;
+        bool profileField = false;
+        bool scoped = false;
     };
 
     struct ExtractedValue {
@@ -33,6 +39,9 @@ namespace InvoiceInsight {
         std::vector<ExtractedValue> values;
         std::string baseCardinality;
         bool profileField = false;
+        bool scoped = false;
+        std::vector<ExtractedQualifier> absentQualifiers;
+        bool technical = false;
     };
 
     struct ExtractedGroup {
@@ -43,6 +52,8 @@ namespace InvoiceInsight {
         std::map<std::string, std::vector<ExtractedGroup>> groups;
         std::string baseCardinality;
         bool profileField = false;
+        bool scoped = false;
+        bool structural = false;
     };
 
     struct UnassignedMatch {
@@ -58,6 +69,7 @@ namespace InvoiceInsight {
         std::map<std::string, std::vector<ExtractedGroup>> groups;
         std::vector<UnassignedMatch> unassigned;
         bool hasProfileFields = false;
+        std::string resolvedProfile;
     };
 
     class InvoiceExtractor final {
@@ -73,4 +85,5 @@ namespace InvoiceInsight {
         std::string overrideResource;
         const SemanticModelRegistry *extension;
     };
+
 }

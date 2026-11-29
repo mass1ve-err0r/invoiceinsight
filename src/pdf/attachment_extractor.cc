@@ -1,7 +1,7 @@
 //
 // Created by Saadat Baig on 29.11.26.
 //
-#include "extractor.h"
+#include "attachment_extractor.h"
 
 #include <qpdf/QPDF.hh>
 #include <qpdf/QPDFEmbeddedFileDocumentHelper.hh>
