@@ -1,0 +1,36 @@
+{
+  "id": "peppol-bis-billing-3.0",
+  "name": "Peppol BIS Billing 3.0",
+  "extends": "en16931-2017",
+  "supportedSyntaxes": [
+    "ubl-2.1-invoice",
+    "ubl-2.1-creditnote"
+  ],
+  "sources": [
+    "https://docs.peppol.eu/poacc/billing/3.0/rules/ubl-peppol/",
+    "https://docs.peppol.eu/poacc/billing/3.0/syntax/ubl-invoice/",
+    "https://docs.peppol.eu/poacc/billing/3.0/syntax/ubl-creditnote/",
+    "https://docs.peppol.eu/poacc/billing/3.0/bis/#_restrictions_on_the_invoice_and_credit_note_transaction"
+  ],
+  "overrides": {
+    "terms": {
+      "BT-23": {
+        "cardinality": "1..1",
+        "rule": "PEPPOL-EN16931-R001"
+      },
+      "BT-34": {
+        "cardinality": "1..1",
+        "rule": "PEPPOL-EN16931-R020"
+      },
+      "BT-49": {
+        "cardinality": "1..1",
+        "rule": "PEPPOL-EN16931-R010"
+      },
+      "BT-21": {
+        "cardinality": "0..0",
+        "rule": "BIS Appendix A.2"
+      }
+    },
+    "groups": {}
+  }
+}

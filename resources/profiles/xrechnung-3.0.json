@@ -1,0 +1,91 @@
+{
+  "id": "xrechnung-3.0",
+  "name": "XRechnung 3.0.2",
+  "extends": "en16931-2017",
+  "supportedSyntaxes": [
+    "ubl-2.1-invoice",
+    "ubl-2.1-creditnote",
+    "cii-d16b"
+  ],
+  "sources": [
+    "https://xeinkauf.de/app/uploads/2024/07/XRechnung-v3.0.2.pdf"
+  ],
+  "overrides": {
+    "terms": {
+      "BT-23": {
+        "cardinality": "1..1",
+        "rule": "PEPPOL-EN16931-R001"
+      },
+      "BT-34": {
+        "cardinality": "1..1",
+        "rule": "PEPPOL-EN16931-R020"
+      },
+      "BT-49": {
+        "cardinality": "1..1",
+        "rule": "PEPPOL-EN16931-R010"
+      },
+      "BT-10": {
+        "cardinality": "1..1",
+        "rule": "BR-DE-15"
+      },
+      "BT-37": {
+        "cardinality": "1..1",
+        "rule": "BR-DE-3"
+      },
+      "BT-38": {
+        "cardinality": "1..1",
+        "rule": "BR-DE-4"
+      },
+      "BT-41": {
+        "cardinality": "1..1",
+        "rule": "BR-DE-5"
+      },
+      "BT-42": {
+        "cardinality": "1..1",
+        "rule": "BR-DE-6"
+      },
+      "BT-43": {
+        "cardinality": "1..1",
+        "rule": "BR-DE-7"
+      },
+      "BT-52": {
+        "cardinality": "1..1",
+        "rule": "BR-DE-8"
+      },
+      "BT-53": {
+        "cardinality": "1..1",
+        "rule": "BR-DE-9"
+      },
+      "BT-77": {
+        "cardinality": "1..1",
+        "rule": "BR-DE-10"
+      },
+      "BT-78": {
+        "cardinality": "1..1",
+        "rule": "BR-DE-11"
+      },
+      "BT-119": {
+        "cardinality": "1..1",
+        "rule": "BR-DE-14"
+      },
+      "BT-90": {
+        "cardinality": "1..1",
+        "rule": "BR-DE-30"
+      },
+      "BT-91": {
+        "cardinality": "1..1",
+        "rule": "BR-DE-31"
+      }
+    },
+    "groups": {
+      "BG-6": {
+        "cardinality": "1..1",
+        "rule": "BR-DE-2"
+      },
+      "BG-16": {
+        "cardinality": "1..1",
+        "rule": "BR-DE-1"
+      }
+    }
+  }
+}
