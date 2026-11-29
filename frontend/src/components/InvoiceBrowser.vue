@@ -11,6 +11,7 @@ import TermValues from '@/components/TermValues.vue'
 
 const props = defineProps({
     result: { type: Object, required: true },
+    missingDisabled: { type: Boolean, default: false },
     showMissing: { type: Boolean, default: false },
     showMissingOptional: { type: Boolean, default: false },
     mergeLists: { type: Boolean, default: false },
@@ -53,17 +54,17 @@ const matches = computed(() => flatMode.value
             <div class="flex flex-wrap items-start gap-x-6 gap-y-2">
                 <div class="flex flex-col items-start gap-2">
                     <div class="flex items-center gap-2 text-xs text-muted-foreground">
-                        <Checkbox id="show-missing-items" class="size-3.5" :model-value="showMissing" @update:model-value="$emit('missing', $event === true)" />
+                        <Checkbox id="show-missing-items" class="size-3.5" :disabled="missingDisabled" :model-value="showMissing" @update:model-value="$emit('missing', $event === true)" />
                         <label for="show-missing-items" class="cursor-pointer">Show missing items</label>
                     </div>
                     <div class="flex items-center gap-2 text-xs text-muted-foreground">
-                        <Checkbox id="show-missing-optional" class="size-3.5" :model-value="showMissingOptional" @update:model-value="$emit('missing-optional', $event === true)" />
+                        <Checkbox id="show-missing-optional" class="size-3.5" :disabled="missingDisabled" :model-value="showMissingOptional" @update:model-value="$emit('missing-optional', $event === true)" />
                         <label for="show-missing-optional" class="cursor-pointer">Show optionally missing items</label>
                     </div>
                 </div>
                 <div class="flex flex-col items-start gap-2">
                     <div class="flex items-center gap-2 text-xs text-muted-foreground">
-                        <Checkbox id="merge-lists" class="size-3.5" :model-value="mergeLists" @update:model-value="$emit('merge-lists', $event === true)" />
+                        <Checkbox id="merge-lists" class="size-3.5" :disabled="missingDisabled" :model-value="mergeLists" @update:model-value="$emit('merge-lists', $event === true)" />
                         <label for="merge-lists" class="cursor-pointer" title="Include populated items alongside selected missing items">Merge lists</label>
                     </div>
                     <div v-if="profileSupported" class="flex items-center gap-2 text-xs text-muted-foreground">

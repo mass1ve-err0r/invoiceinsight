@@ -54,8 +54,8 @@ function dropFile(event) {
                     @dragleave="dragLeave"
                     @drop.prevent.stop="dropFile"
                 >
-                    <p class="text-sm font-medium">{{ dragging ? 'Drop invoice here' : 'Drag and drop an invoice XML' }}</p>
-                    <p class="mt-1 text-xs text-muted-foreground">UBL Invoice, CreditNote or CII</p>
+                    <p class="text-sm font-medium">{{ dragging ? 'Drop invoice here' : 'Drag and drop an invoice' }}</p>
+                    <p class="mt-1 text-xs text-muted-foreground">XML (UBL / CII) or hybrid PDF (ZUGFeRD / Factur-X)</p>
                     <Button class="mt-5" :disabled="busy" @click="$emit('open')">
                         {{ busy ? 'Opening invoice…' : 'Open invoice' }}
                     </Button>

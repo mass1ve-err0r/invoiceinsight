@@ -4,19 +4,25 @@
 #include "invoice_bindings.h"
 #include "../../xml/extractor.h"
 #include "../../xml/xml_document.h"
+#include "../../pdf/extractor.h"
+
+#include <qpdf/QUtil.hh>
 
 #include <libxml/uri.h>
 #include <libxml/xmlmemory.h>
 #include <simdjson.h>
 
+#include <algorithm>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <limits>
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
-
+#include <vector>
 
 namespace InvoiceInsight
 {
@@ -37,6 +43,23 @@ namespace InvoiceInsight
         ExtractionResult result;
     };
 
+
+    struct PdfPayload {
+        std::string filename;
+        std::size_t size = 0;
+        bool selectable = false;
+        std::string xml;
+        std::string profile = "none";
+        std::string declaredProfile;
+        std::string warning;
+        bool partial = false;
+        std::string reason;
+    };
+
+    struct PdfResponse {
+        std::string error;
+        std::vector<PdfPayload> attachments;
+    };
 
     namespace {
         std::string selectedPath(const std::filesystem::path &path) {
@@ -143,6 +166,8 @@ namespace InvoiceInsight
                 }
                 if (profile == "peppol-bis-billing-3.0") {
                     overrideResource = "profiles/peppol-bis-billing-3.0.json";
+                } else if (profile == "zugferd-en16931") {
+                    overrideResource = "profiles/zugferd-en16931.json";
                 } else if (profile == "xrechnung-3.0" || profile == "xrechnung-3.0-extension") {
                     overrideResource = "profiles/xrechnung-3.0.json";
                     if (profile == "xrechnung-3.0-extension") {
@@ -161,19 +186,187 @@ namespace InvoiceInsight
 
             return {.error = {}, .xml = std::move(xml), .result = std::move(result)};
         }
+
+        std::string lowerAscii(std::string value) {
+            std::ranges::transform(value, value.begin(), [](char c) {
+                return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
+            });
+            return value;
+        }
+
+        std::filesystem::path utf8Path(const std::string &value) {
+            if (value.empty() || value.find('\0') != std::string::npos) {
+                throw std::invalid_argument("Invalid file path");
+            }
+            return std::filesystem::path{std::u8string(value.begin(), value.end())};
+        }
+
+        void detectPdfProfile(PdfPayload &payload, XmlDocument &document, const std::string &syntax) {
+            const bool cii = syntax == "cii-d16b";
+            const auto identifier = document.evaluateString(cii
+                ? "normalize-space(/*[local-name()='CrossIndustryInvoice']/*[local-name()='ExchangedDocumentContext']/*[local-name()='GuidelineSpecifiedDocumentContextParameter']/*[local-name()='ID'])"
+                : "normalize-space(/*/*[local-name()='CustomizationID'])");
+            const auto name = lowerAscii(payload.filename);
+            constexpr std::string_view xr = "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0";
+            constexpr std::string_view xrExtension = "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0#conformant#urn:xeinkauf.de:kosit:extension:xrechnung_3.0";
+            constexpr std::string_view peppol = "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0";
+            constexpr std::string_view en16931 = "urn:cen.eu:en16931:2017";
+            const bool hybridName = name == "factur-x.xml" || name == "zugferd-invoice.xml";
+
+            if (identifier == xr) {
+                payload.profile = "xrechnung-3.0";
+            } else if (identifier == xrExtension && syntax == "ubl-2.1-invoice") {
+                payload.profile = "xrechnung-3.0-extension";
+            } else if (identifier == peppol && !cii) {
+                payload.profile = "peppol-bis-billing-3.0";
+            } else if (identifier == en16931) {
+                if (cii) {
+                    payload.profile = "zugferd-en16931";
+                }
+                if (name == "xrechnung.xml") {
+                    payload.warning = "The attachment is named xrechnung.xml, but BT-24 declares EN 16931, not XRechnung. Using the declared model.";
+                }
+            } else if (identifier.empty() && name == "xrechnung.xml") {
+                payload.profile = "xrechnung-3.0";
+                payload.warning = "XRechnung 3.0 inferred from attachment name; BT-24 is absent.";
+            } else {
+                // The same Factur-X filename is used for every profile. Never
+                // invent cardinality restrictions for a profile we do not model.
+                if (identifier == "urn:factur-x.eu:1p0:minimum") {
+                    payload.declaredProfile = "Factur-X MINIMUM";
+                } else if (identifier == "urn:factur-x.eu:1p0:basicwl") {
+                    payload.declaredProfile = "Factur-X BASIC WL";
+                } else if (identifier == "urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic") {
+                    payload.declaredProfile = "Factur-X BASIC";
+                } else if (identifier == "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended") {
+                    payload.declaredProfile = "Factur-X EXTENDED";
+                } else if (identifier == xrExtension) {
+                    payload.declaredProfile = "XRechnung Extension";
+                } else {
+                    payload.declaredProfile = hybridName ? "ZUGFeRD / Factur-X (unresolved profile)" : "Unresolved profile";
+                }
+                payload.partial = true;
+                payload.warning = "Profile not supported: " + (identifier.empty() ? std::string("BT-24 absent") : identifier)
+                    + ". Showing EN 16931:2017 base mappings only; missing-item filters are disabled.";
+            }
+        }
+
+        PdfResponse preparePdf(std::vector<PdfAttachment> attachments) {
+            PdfResponse response;
+            for (auto &attachment : attachments) {
+                PdfPayload payload;
+                payload.filename = std::move(attachment.filename);
+                payload.size = attachment.data.size();
+                // Only send UTF-8 invoice XML across the JSON bridge, never arbitrary binary attachments.
+                if (!simdjson::validate_utf8(payload.filename.data(), payload.filename.size())) {
+                    payload.filename = "Unnamed attachment";
+                }
+                if (attachment.data.empty() || attachment.data.find('\0') != std::string::npos
+                    || !simdjson::validate_utf8(attachment.data.data(), attachment.data.size())) {
+                    payload.reason = "Not a supported UTF-8 invoice XML";
+                    } else {
+                        try {
+                            XmlDocument document(attachment.data);
+                            const auto syntax = detectSyntax(document, false);
+                            detectPdfProfile(payload, document, syntax);
+                            payload.xml = std::move(attachment.data);
+                            payload.selectable = true;
+                        } catch (const std::exception &) {
+                            payload.reason = "Not a supported invoice XML";
+                        }
+                    }
+                response.attachments.push_back(std::move(payload));
+            }
+            return response;
+        }
+
+        std::string decodePdf(const std::string &hex) {
+            constexpr std::size_t maxHexSize = 2 * 32 * 1024 * 1024;
+            if (hex.empty() || hex.size() > maxHexSize || hex.size() % 2 != 0
+                || hex.find_first_not_of("0123456789abcdefABCDEF") != std::string::npos) {
+                throw std::invalid_argument("Invalid PDF data or PDF exceeds 32 MiB drop limit");
+                }
+            return QUtil::hex_decode(hex);
+        }
+
+        // The desktop module exposes a folder picker. Save the original XML bytes
+        // with the attachment basename, without overwriting an existing file.
+        PickResult saveXml(saucer::modules::desktop &desktop, const std::string &filename, const std::string &xml) {
+            if (xml.empty() || xml.size() > 64 * 1024 * 1024) {
+                throw std::invalid_argument("Invalid attachment size");
+            }
+            const auto separator = filename.find_last_of("/\\");
+            std::string name = separator == std::string::npos ? filename : filename.substr(separator + 1);
+            for (auto &c : name) {
+                if (static_cast<unsigned char>(c) < 32 || std::string_view("<>:\"/\\|?*").find(c) != std::string_view::npos) {
+                    c = '_';
+                }
+            }
+            if (name.empty() || name == "." || name == "..") {
+                name = "invoice.xml";
+            }
+            if (!lowerAscii(name).ends_with(".xml")) {
+                name += ".xml";
+            }
+            auto directory = desktop.pick<saucer::modules::picker::type::folder>({});
+            if (!directory.has_value() || directory.value().empty()) {
+                return {};
+            }
+            const auto path = utf8Path(selectedPath(directory.value())) / utf8Path(name);
+#ifdef _WIN32
+            auto *raw = _wfopen(path.c_str(), L"wbx");
+#else
+            auto *raw = std::fopen(path.c_str(), "wbx");
+#endif
+            if (!raw) {
+                throw std::runtime_error("Unable to create XML file (it may already exist)");
+            }
+            const auto written = std::fwrite(xml.data(), 1, xml.size(), raw);
+            const auto closed = std::fclose(raw);
+            if (written != xml.size() || closed != 0) {
+                throw std::runtime_error("Unable to write the complete XML file");
+            }
+            const auto utf8 = path.u8string();
+            return {.path = std::string(utf8.begin(), utf8.end()), .error = {}};
+        }
     }
 
     void bindInvoiceInspection(saucer::smartview &webview, saucer::modules::desktop &desktop,
                                const SemanticModelRegistry &en16931_2017, const SemanticModelRegistry &en16931_2026) {
         webview.expose("pickInvoice", [&desktop]() -> PickResult {
             try {
-                auto result = desktop.pick<saucer::modules::picker::type::file>({.filters = {"*.xml", "*.XML"}});
+                auto result = desktop.pick<saucer::modules::picker::type::file>({.filters = {"*.xml", "*.XML", "*.pdf", "*.PDF"}});
 
                 if (!result.has_value() || result.value().empty()) {
                     return {};
                 }
 
                 return {.path = selectedPath(result.value()), .error = {}};
+            } catch (const std::exception &error) {
+                return {.path = {}, .error = error.what()};
+            }
+        });
+
+        webview.expose("readPdfAttachments", [](const std::string &path) -> PdfResponse {
+            try {
+                return preparePdf(PdfAttachmentExtractor::extractAttachments(utf8Path(path)));
+            } catch (const std::exception &error) {
+                return {.error = error.what(), .attachments = {}};
+            }
+        });
+
+        webview.expose("readPdfAttachmentsFromMemory", [](const std::string &hex) -> PdfResponse {
+            try {
+                const auto data = decodePdf(hex);
+                return preparePdf(PdfAttachmentExtractor::extractAttachmentsFromMemory(data));
+            } catch (const std::exception &error) {
+                return {.error = error.what(), .attachments = {}};
+            }
+        });
+
+        webview.expose("saveEmbeddedXml", [&desktop](const std::string &filename, const std::string &xml) -> PickResult {
+            try {
+                return saveXml(desktop, filename, xml);
             } catch (const std::exception &error) {
                 return {.path = {}, .error = error.what()};
             }
