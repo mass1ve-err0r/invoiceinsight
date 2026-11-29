@@ -94,9 +94,6 @@ jobs:
           Write-Host "Using JPEG: $($jpeg.FullName)"
 
           cmake -S . -B build -G "Visual Studio 18 2026" -A x64 `
-            "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
-            -DVCPKG_TARGET_TRIPLET=x64-windows-static `
-            -DVCPKG_MANIFEST_MODE=OFF `
             "-DZLIB_H_PATH:PATH=$prefix/include" `
             "-DZLIB_LIB_PATH:FILEPATH=$($zlib.FullName)" `
             "-DLIBJPEG_H_PATH:PATH=$prefix/include" `
