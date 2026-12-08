@@ -8,8 +8,12 @@
 
 ## Documentation
 
-- 🇬🇧 [**Manual**](docs/Manual.md)
-- 🇩🇪 [**Benutzerhandbuch**](docs/Benutzerhandbuch.md)
+- 🇬🇧 [**Manual**](docs/Manual.pdf)
+- 🇩🇪 [**Benutzerhandbuch**](docs/Benutzerhandbuch.pdf)
+- 🇫🇷 [**Manuel d'utilisation**](docs/Manuel-d-utilisation.pdf)
+- 🇸🇦 [**دليل المستخدم**](docs/Dalil-al-mustakhdim.pdf)
+- 🇯🇵 [**取説**](docs/Torisetsu.pdf)
+- 🇷🇺 [**Инструкция**](docs/Instruktsiya.pdf)
 
 
 ## About
